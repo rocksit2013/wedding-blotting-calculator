@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Wedding Blotting Kit Calculator — Open-Source Bridal & Event Planner</title>
+  <meta name="description" content="Free, open-source wedding oil blotting paper calculator for bridal clutches, groomsmen tuxedo pockets, restroom hospitality baskets, and welcome bags." />
+  <link rel="canonical" href="https://pleasingcare.com/wedding-blotting-calculator/" />
+  <style>
+    :root { --bg: #f7f4ee; --card: #ffffff; --ink: #1d2622; --muted: #596660; --line: #e3ddd1; --brand: #1c5b43; --soft: #e8f2ed; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+    main { max-width: 880px; margin: 0 auto; padding: 28px 18px 56px; }
+    header { margin-bottom: 22px; }
+    .eyebrow { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--brand); background: var(--soft); padding: 4px 10px; border-radius: 999px; margin-bottom: 8px; }
+    h1 { margin: 0 0 8px; font-size: clamp(26px, 4vw, 36px); line-height: 1.2; color: #163d2d; }
+    .sub { margin: 0; color: var(--muted); font-size: 16px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px; margin-bottom: 20px; box-shadow: 0 6px 20px rgba(28, 91, 67, 0.05); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+    label.field { display: block; font-size: 14px; font-weight: 600; color: #163d2d; }
+    label.field small { display: block; font-weight: 400; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+    input[type="number"], select { width: 100%; margin-top: 6px; padding: 10px 12px; font: inherit; font-size: 16px; border: 1px solid #d5cfc2; border-radius: 11px; background: #fff; color: var(--ink); }
+    .presets { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .preset-btn { font: inherit; font-size: 13.5px; font-weight: 600; padding: 7px 12px; border-radius: 999px; border: 1px solid #d5cfc2; background: #fbfaf7; color: var(--ink); cursor: pointer; }
+    .preset-btn.active, .preset-btn:hover { border-color: var(--brand); background: var(--soft); color: #163d2d; }
+    .checks { display: flex; flex-direction: column; gap: 9px; margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--line); }
+    .checks label { display: flex; gap: 9px; align-items: flex-start; font-size: 14.5px; cursor: pointer; }
+    .hero-out { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .stat { background: var(--bg); border-radius: 14px; padding: 14px 16px; border: 1px solid var(--line); }
+    .stat small { display: block; font-size: 12.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+    .stat strong { display: block; font-size: 26px; color: #163d2d; line-height: 1.2; margin-top: 3px; }
+    .stat span { font-size: 13px; color: var(--muted); }
+    .zone { border-top: 1px solid #ebe6dc; padding: 13px 0; display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+    .zone:first-child { border-top: 0; }
+    .zone-info { flex: 1 1 260px; }
+    .zone-info h3 { margin: 0 0 3px; font-size: 16px; color: #163d2d; }
+    .zone-info p { margin: 0; font-size: 14px; color: var(--muted); }
+    .zone-qty { text-align: right; min-width: 140px; }
+    .pill { display: inline-block; background: var(--brand); color: #fff; font-weight: 700; font-size: 14px; padding: 3px 11px; border-radius: 999px; }
+    .zone-qty small { display: block; font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+    .btn { font: inherit; font-size: 14.5px; font-weight: 600; padding: 10px 16px; border-radius: 11px; border: 1px solid var(--brand); background: var(--brand); color: #fff; text-decoration: none; cursor: pointer; }
+    .btn.ghost { background: #fff; color: var(--brand); }
+    footer { font-size: 13.5px; color: var(--muted); margin-top: 24px; }
+    footer a { color: var(--brand); }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <span class="eyebrow">Open-Source Event Utility · MIT License</span>
+      <h1>Wedding Blotting Kit Calculator</h1>
+      <p class="sub">Plan exact oil blotting sheet and slim 8 mm pocket-wallet quantities across bridal clutches, tuxedo pockets, restroom hospitality baskets, and hotel welcome totes.</p>
+    </header>
+
+    <section class="card" aria-label="Wedding Details">
+      <div class="presets">
+        <button type="button" class="preset-btn" data-preset="elopement">Intimate / Elopement (30 guests)</button>
+        <button type="button" class="preset-btn active" data-preset="classic">Classic Outdoor Wedding (120 guests)</button>
+        <button type="button" class="preset-btn" data-preset="summer">Summer Humidity Wedding (160 guests)</button>
+        <button type="button" class="preset-btn" data-preset="destination">Destination Weekend + Welcome Bags (150 guests)</button>
+      </div>
+      <div class="grid">
+        <label class="field">Total Wedding Guests
+          <small>For cocktail &amp; restroom hospitality baskets</small>
+          <input type="number" id="wb-guests" min="10" max="1000" value="120" />
+        </label>
+        <label class="field">Bride &amp; Bridesmaids
+          <small>Getting-ready vanity + bridal clutches</small>
+          <input type="number" id="wb-bridal" min="0" max="30" value="6" />
+        </label>
+        <label class="field">Groom &amp; Groomsmen
+          <small>Unscented 8 mm suit/tuxedo pocket carry</small>
+          <input type="number" id="wb-groom" min="0" max="30" value="6" />
+        </label>
+        <label class="field">Venue Weather &amp; Shine Level
+          <small>Pairs with live city <a href="https://pleasingcare.com/shine-index/" style="color:#1c5b43">Shine Index</a></small>
+          <select id="wb-climate">
+            <option value="indoor">Indoor Climate-Controlled (AC)</option>
+            <option value="warm" selected>Warm Afternoon / Garden</option>
+            <option value="humid">Hot &amp; Humid / Summer Outdoor</option>
+          </select>
+        </label>
+        <label class="field">Camera-Facing Hours
+          <small>Suite prep through last-dance flash photos</small>
+          <input type="number" id="wb-hours" min="3" max="16" value="8" />
+        </label>
+        <label class="field">Guest Restroom Baskets
+          <small>Typically 2 (Women's + Men's / All-Gender)</small>
+          <input type="number" id="wb-restrooms" min="0" max="8" value="2" />
+        </label>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" id="wb-indiv" checked /> <span><strong>Give each wedding-party member their own sealed 8 mm pocket wallet</strong> (recommended so bridesmaids and groomsmen never pass around a single pack before portraits)</span></label>
+        <label><input type="checkbox" id="wb-welcome" /> <span><strong>Include Hotel Welcome Totes</strong> (1 sealed 100-sheet TSA-friendly wallet per guest hotel room, ~55% of total guest count)</span></label>
+      </div>
+    </section>
+
+    <section class="card" aria-live="polite">
+      <div class="hero-out">
+        <div class="stat">
+          <small>Recommended Wallets</small>
+          <strong id="out-wallets">-</strong>
+          <span id="out-sheets-total">-</span>
+        </div>
+        <div class="stat">
+          <small>Estimated Sheets Pressed</small>
+          <strong id="out-used">-</strong>
+          <span>Includes portrait &amp; reception buffer</span>
+        </div>
+        <div class="stat">
+          <small>Suggested Pack Mix</small>
+          <strong id="out-mix" style="font-size:20px;margin-top:6px">-</strong>
+          <span id="out-tier">-</span>
+        </div>
+      </div>
+      <div id="out-zones"></div>
+      <div class="actions">
+        <button type="button" class="btn" id="wb-copy">Copy Wedding Packing Checklist</button>
+        <a class="btn ghost" href="https://pleasingcare.com/wedding-blotting-calculator/">Open Official Wedding Planner &amp; Packs</a>
+        <a class="btn ghost" href="https://pleasingcare.com/shine-index/">Check Wedding City Shine Index</a>
+      </div>
+      <p id="wb-msg" style="margin:10px 0 0;font-size:13.5px;color:#1c5b43;min-height:20px"></p>
+    </section>
+
+    <footer>
+      Open-source MIT utility maintained by <a href="https://pleasingcare.com/">PleasingCare</a> · Read the <a href="https://pleasingcare.com/wedding-oil-blotting-paper-guide/">Wedding &amp; Bridal Shine-Control Guide</a> or <a href="https://github.com/rocksit2013/wedding-blotting-calculator">inspect the source code on GitHub</a>. Cosmetic event-planning estimate only. Paper: FSC&reg; C232489 (applies to blotting sheet paper only). Our paper is designed to biodegrade.
+    </footer>
+  </main>
+  <script src="./calculator.js"></script>
+  <script>
+    (function(){
+      var $ = function(id){ return document.getElementById(id); };
+      var PRESETS = {
+        elopement: { guests: 30, bridal: 2, groom: 2, climate: 'indoor', hours: 5, restrooms: 0, indiv: true, welcome: false },
+        classic: { guests: 120, bridal: 6, groom: 6, climate: 'warm', hours: 8, restrooms: 2, indiv: true, welcome: false },
+        summer: { guests: 160, bridal: 8, groom: 8, climate: 'humid', hours: 9, restrooms: 2, indiv: true, welcome: false },
+        destination: { guests: 150, bridal: 6, groom: 6, climate: 'humid', hours: 10, restrooms: 2, indiv: true, welcome: true }
+      };
+      var lastRes = null;
+
+      function update(){
+        var res = WeddingBlottingCalc.calculateWeddingKit({
+          guests: $('wb-guests').value,
+          bridalParty: $('wb-bridal').value,
+          groomParty: $('wb-groom').value,
+          climate: $('wb-climate').value,
+          hours: $('wb-hours').value,
+          restrooms: $('wb-restrooms').value,
+          individualPartyWallets: $('wb-indiv').checked,
+          includeWelcomeBags: $('wb-welcome').checked
+        });
+        lastRes = res;
+        $('out-wallets').textContent = res.summary.totalWallets + ' wallets';
+        $('out-sheets-total').textContent = res.summary.totalSheetsProvided.toLocaleString() + ' oversized 125 × 75 mm sheets';
+        $('out-used').textContent = '~' + res.summary.totalEstimatedSheetsUsed.toLocaleString() + ' sheets';
+        var p = res.summary.packPlan;
+        var parts = [];
+        if (p.sixPacks) parts.push(p.sixPacks + ' × 6-Pack');
+        if (p.twoPacks) parts.push(p.twoPacks + ' × 2-Pack');
+        if (p.singlePacks) parts.push(p.singlePacks + ' × 1-Pack');
+        $('out-mix').textContent = parts.join(' + ') || '1 × 2-Pack';
+        $('out-tier').textContent = res.summary.qualifiesWholesaleQuote
+          ? '20+ wallets — eligible for custom event wholesale quote'
+          : 'Ready-to-ship packs (Free US Shipping at $24.95+)';
+        $('out-zones').innerHTML = res.zones.map(function(z){
+          return '<div class="zone"><div class="zone-info"><h3>' + z.title + '</h3><p>' + z.placementTip + ' <em>(' + z.recommendedFormat + ')</em></p></div>'
+               + '<div class="zone-qty"><span class="pill">' + z.wallets + ' wallets</span><small>' + z.totalSheetsProvided.toLocaleString() + ' sheets (~' + z.estimatedSheetsUsed + ' used)</small></div></div>';
+        }).join('');
+      }
+
+      ['wb-guests','wb-bridal','wb-groom','wb-climate','wb-hours','wb-restrooms','wb-indiv','wb-welcome'].forEach(function(id){
+        $(id).addEventListener('input', update);
+        $(id).addEventListener('change', update);
+      });
+
+      Array.prototype.forEach.call(document.querySelectorAll('[data-preset]'), function(btn){
+        btn.addEventListener('click', function(){
+          Array.prototype.forEach.call(document.querySelectorAll('[data-preset]'), function(b){ b.classList.remove('active'); });
+          btn.classList.add('active');
+          var p = PRESETS[btn.getAttribute('data-preset')];
+          $('wb-guests').value = p.guests;
+          $('wb-bridal').value = p.bridal;
+          $('wb-groom').value = p.groom;
+          $('wb-climate').value = p.climate;
+          $('wb-hours').value = p.hours;
+          $('wb-restrooms').value = p.restrooms;
+          $('wb-indiv').checked = p.indiv;
+          $('wb-welcome').checked = p.welcome;
+          update();
+        });
+      });
+
+      $('wb-copy').addEventListener('click', function(){
+        if (!lastRes) return;
+        var lines = [
+          'Wedding Shine-Control Packing Checklist (' + lastRes.inputs.guests + ' Guests · ' + lastRes.inputs.climateLabel + ')',
+          'Total Recommended: ' + lastRes.summary.totalWallets + ' slim 8 mm wallets (' + lastRes.summary.totalSheetsProvided + ' oversized 125x75mm sheets)'
+        ];
+        lastRes.zones.forEach(function(z){
+          lines.push('- ' + z.title + ': ' + z.wallets + ' wallets (' + z.recommendedFormat + ')');
+        });
+        lines.push('Planner & packs: https://pleasingcare.com/wedding-blotting-calculator/');
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(lines.join('\n')).then(function(){
+            $('wb-msg').textContent = 'Checklist copied to clipboard — ready to paste into your wedding planning doc.';
+          });
+        }
+      });
+
+      update();
+    })();
+  </script>
+</body>
+</html>
