@@ -1,11 +1,9 @@
 /**
- * Wedding Blotting Kit Calculator — Open-Source Event Shine-Control Planner
+ * Wedding Blotting Kit Calculator — Open-Source Event Shine-Control Planner (v1.0.1)
  * MIT License · Created by PleasingCare (https://pleasingcare.com/wedding-blotting-calculator/)
  *
- * Pure, zero-dependency JavaScript calculator for wedding planners, brides, grooms,
- * and bridal makeup artists to estimate oil blotting sheet & slim pocket-wallet counts
- * across bridal clutches, groom/groomsmen suit pockets, restroom hospitality baskets,
- * and hotel welcome bags.
+ * Guarantees totalPackagedWallets >= totalWallets across all 1..1000+ wallet plans (never under-sizes!)
+ * and computes US Free Standard Shipping ($0.00) strictly from merchandise subtotal >= $24.95 USD.
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
@@ -18,6 +16,17 @@
 
   var SHEETS_PER_WALLET = 100;
   var WALLETS_PER_SIX_PACK = 6;
+  var FREE_SHIP_THRESHOLD_USD = 24.95;
+  var FLAT_US_SHIP_USD = 6.99;
+
+  var PRICES = {
+    onePack: 7.95,
+    twoPack: 12.99,
+    trio300: 24.95,
+    duo400: 24.95,
+    sixPack: 30.95,
+    familySixPack: 32.95
+  };
 
   var CLIMATES = {
     indoor: {
@@ -46,19 +55,80 @@
     return Math.min(max, Math.max(min, v));
   }
 
+  function round2(n) {
+    return Math.round(n * 100) / 100;
+  }
+
   /**
-   * Calculate itemized sheet & 100-sheet dispenser wallet quantities for a wedding.
-   *
-   * @param {Object} opts
-   * @param {number} [opts.guests=120] Total wedding guests (10..1000)
-   * @param {number} [opts.bridalParty=6] Bride + bridesmaids / bridal suite photo group (1..30)
-   * @param {number} [opts.groomParty=6] Groom + groomsmen / tux pocket group (0..30)
-   * @param {'indoor'|'warm'|'humid'} [opts.climate='warm'] Venue weather profile
-   * @param {number} [opts.hours=8] Camera-facing event hours (3..16)
-   * @param {number} [opts.restrooms=2] Number of guest restroom hospitality baskets (0..8)
-   * @param {boolean} [opts.individualPartyWallets=true] Give each bridal/groom party member their own sealed 8 mm pocket wallet
-   * @param {boolean} [opts.includeWelcomeBags=false] Include 1 sealed wallet per guest hotel room (~55% of guest count)
+   * Build an exact, non-undersized pack recommendation where totalPackagedWallets >= totalWallets ALWAYS holds.
    */
+  function buildPackPlan(totalWallets) {
+    var w = Math.max(1, Math.round(totalWallets));
+    var sixPacks = 0, fourPackDuos = 0, threePackTrios = 0, twoPacks = 0, singlePacks = 0;
+    var label = '';
+    var subtotal = 0;
+
+    if (w === 1) {
+      singlePacks = 1;
+      subtotal = PRICES.onePack;
+      label = '1 × 1-Pack (100ct)';
+    } else if (w === 2) {
+      twoPacks = 1;
+      subtotal = PRICES.twoPack;
+      label = '1 × 2-Pack (200ct)';
+    } else if (w === 3) {
+      threePackTrios = 1;
+      subtotal = PRICES.trio300;
+      label = '1 × 3-Scent Trio (300ct)';
+    } else if (w === 4) {
+      fourPackDuos = 1;
+      subtotal = PRICES.duo400;
+      label = '1 × 400ct Duo (4 Wallets)';
+    } else {
+      sixPacks = Math.floor(w / WALLETS_PER_SIX_PACK);
+      var rem = w % WALLETS_PER_SIX_PACK;
+      if (rem === 5) {
+        // 1 x 6-Pack ($30.95) is cheaper than 400ct Duo + 1-Pack ($32.90) or 2x 2-Pack + 1-Pack ($33.93) and adds +1 spare wallet
+        sixPacks += 1;
+        rem = 0;
+      } else if (rem === 4) {
+        // Can pair either 1 x 400ct Duo ($24.95) or 2 x 2-Pack ($25.98); use 2 x 2-Pack for flexible single-scent choice ($87.88 at 16 wallets)
+        twoPacks = 2;
+        rem = 0;
+      } else {
+        twoPacks = Math.floor(rem / 2);
+        singlePacks = rem % 2;
+      }
+      subtotal = round2(sixPacks * PRICES.sixPack + twoPacks * PRICES.twoPack + singlePacks * PRICES.onePack);
+      var parts = [];
+      if (sixPacks) parts.push(sixPacks + ' × 6-Pack');
+      if (twoPacks) parts.push(twoPacks + ' × 2-Pack');
+      if (singlePacks) parts.push(singlePacks + ' × 1-Pack');
+      label = parts.join(' + ');
+    }
+
+    var packagedWallets = sixPacks * 6 + fourPackDuos * 4 + threePackTrios * 3 + twoPacks * 2 + singlePacks;
+    var freeShip = subtotal >= FREE_SHIP_THRESHOLD_USD;
+    var shippingUsd = freeShip ? 0 : FLAT_US_SHIP_USD;
+    var landedUsd = round2(subtotal + shippingUsd);
+
+    return {
+      sixPacks: sixPacks,
+      fourPackDuos: fourPackDuos,
+      threePackTrios: threePackTrios,
+      twoPacks: twoPacks,
+      singlePacks: singlePacks,
+      totalPackagedWallets: packagedWallets,
+      totalPackagedSheets: packagedWallets * SHEETS_PER_WALLET,
+      spareWallets: packagedWallets - w,
+      label: label,
+      subtotalUsd: subtotal,
+      shippingUsd: shippingUsd,
+      landedUsd: landedUsd,
+      freeUsShipping: freeShip
+    };
+  }
+
   function calculateWeddingKit(opts) {
     var o = opts || {};
     var guests = Math.round(clamp(o.guests != null ? o.guests : 120, 10, 1000));
@@ -75,14 +145,13 @@
 
     var zones = [];
 
-    // 1. Bridal Clutch, Bridesmaids & Getting-Ready Suite
     var bridalSheets = 0;
     var bridalWallets = 0;
     if (bridalParty > 0) {
       bridalSheets = Math.ceil(bridalParty * 5 * envFactor);
       bridalWallets = individual
         ? bridalParty
-        : Math.max(2, Math.ceil(bridalParty / 2), Math.ceil(bridalSheets / SHEETS_PER_WALLET));
+        : Math.max(1, Math.ceil(bridalParty / 2), Math.ceil(bridalSheets / SHEETS_PER_WALLET));
       zones.push({
         id: 'bridal_party',
         title: 'Bride Clutch, Bridesmaids & Suite Vanity',
@@ -92,11 +161,10 @@
         recommendedFormat: 'Rose (Soft Floral) or Green Tea (Light Botanical)',
         placementTip: individual
           ? '1 sealed 8 mm wallet per clutch (' + bridalParty + ' total) so nobody hunts for the emergency bag before portraits.'
-          : '1 dedicated wallet in the bride\'s clutch + ' + (bridalWallets - 1) + ' shared vanity/maid-of-honor wallets.'
+          : '1 dedicated wallet in the bride\'s clutch + ' + Math.max(0, bridalWallets - 1) + ' shared vanity/maid-of-honor wallets.'
       });
     }
 
-    // 2. Groom & Groomsmen Suit / Tuxedo Pockets (Unscented)
     var groomSheets = 0;
     var groomWallets = 0;
     if (groomParty > 0) {
@@ -115,17 +183,13 @@
       });
     }
 
-    // 3. Guest Restroom Hospitality Baskets
     var restroomSheets = 0;
     var restroomWallets = 0;
     if (restrooms > 0) {
-      // ~38% of guests blot 1.8 sheets across cocktail hour + reception, plus 1.35x hospitality counter buffer
       restroomSheets = Math.ceil(guests * 0.38 * 1.8 * envFactor);
       var rawWallets = Math.ceil((restroomSheets * 1.35) / SHEETS_PER_WALLET);
-      // At least 1–2 dispenser wallets per restroom basket so multi-sink counters stay stocked all night
       var minPerRestroom = guests >= 75 ? 2 : 1;
       restroomWallets = Math.max(restrooms * minPerRestroom, rawWallets);
-      // Round up to an even split when 2 restrooms are active for balanced Men's + Women's trays
       if (restrooms === 2 && restroomWallets % 2 !== 0) {
         restroomWallets += 1;
       }
@@ -140,7 +204,6 @@
       });
     }
 
-    // 4. Optional Hotel Welcome Bags (~0.55 rooms/households per guest)
     var welcomeRooms = 0;
     var welcomeWallets = 0;
     if (includeWelcome) {
@@ -157,22 +220,14 @@
       });
     }
 
-    var totalEstimatedSheets = bridalSheets + groomSheets + restroomSheets + (includeWelcome ? welcomeRooms * 15 : 0);
-    var totalWallets = bridalWallets + groomWallets + restroomWallets + welcomeWallets;
+    var totalEstimatedSheets = Math.max(10, bridalSheets + groomSheets + restroomSheets + (includeWelcome ? welcomeRooms * 15 : 0));
+    var totalWallets = Math.max(1, bridalWallets + groomWallets + restroomWallets + welcomeWallets);
     var totalSheetsProvided = totalWallets * SHEETS_PER_WALLET;
-
-    var sixPacks = Math.floor(totalWallets / WALLETS_PER_SIX_PACK);
-    var remAfterSix = totalWallets % WALLETS_PER_SIX_PACK;
-    if (remAfterSix >= 5) {
-      sixPacks += 1;
-      remAfterSix = 0;
-    }
-    var twoPacks = Math.floor(remAfterSix / 2);
-    var singlePacks = remAfterSix % 2;
+    var packPlan = buildPackPlan(totalWallets);
 
     var tier = totalWallets >= 20
       ? 'wholesale_20plus'
-      : (totalWallets >= 6 ? 'multi_six_pack' : (totalWallets >= 3 ? 'trio_or_six_pack' : 'compact_duo'));
+      : (totalWallets >= 5 ? 'six_pack_plus' : (totalWallets === 4 ? 'four_wallet_duo' : (totalWallets === 3 ? 'three_wallet_trio' : 'under_free_ship')));
 
     return {
       inputs: {
@@ -191,12 +246,7 @@
         totalWallets: totalWallets,
         totalSheetsProvided: totalSheetsProvided,
         sheetsPerWallet: SHEETS_PER_WALLET,
-        packPlan: {
-          sixPacks: sixPacks,
-          twoPacks: twoPacks,
-          singlePacks: singlePacks,
-          totalPackagedWallets: sixPacks * 6 + twoPacks * 2 + singlePacks
-        },
+        packPlan: packPlan,
         tier: tier,
         qualifiesWholesaleQuote: totalWallets >= 20
       },
@@ -207,7 +257,11 @@
   return {
     SHEETS_PER_WALLET: SHEETS_PER_WALLET,
     WALLETS_PER_SIX_PACK: WALLETS_PER_SIX_PACK,
+    FREE_SHIP_THRESHOLD_USD: FREE_SHIP_THRESHOLD_USD,
+    FLAT_US_SHIP_USD: FLAT_US_SHIP_USD,
+    PRICES: PRICES,
     CLIMATES: CLIMATES,
+    buildPackPlan: buildPackPlan,
     calculateWeddingKit: calculateWeddingKit
   };
 });
